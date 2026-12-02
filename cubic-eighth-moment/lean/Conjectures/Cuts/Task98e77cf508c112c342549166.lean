@@ -6984,3 +6984,233 @@ theorem frozen_of_interior_cubic_peaks
       _ ≤ _ := by gcongr; exact le_max_left _ _
 
 end GoldbachCubicDifferenceSupport
+
+
+namespace GoldbachCubicDifferenceSupport
+
+open Finset MeasureTheory WeycherDiagonalMoment
+
+/-- The fourth finite difference of a cubic is zero. -/
+theorem cubic_eval_four_shift (P : Polynomial ℤ) (hP : P.natDegree = 3) (x s : ℤ) :
+    P.eval x = 4 * P.eval (x + s) - 6 * P.eval (x + 2 * s) +
+      4 * P.eval (x + 3 * s) - P.eval (x + 4 * s) := by
+  rw [P.as_sum_range_C_mul_X_pow' (show P.natDegree < 4 by omega)]
+  simp only [Polynomial.eval_finsetSum]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero,
+    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
+    Polynomial.eval_X]
+  ring
+
+/-- Exponentiating the finite-difference identity gives a multiplicative, not
+additive, relation among the four shifted phase functions. -/
+theorem cubic_mode_four_shift (P : Polynomial ℤ) (hP : P.natDegree = 3)
+    (x s : ℤ) (t : ℝ) :
+    mode (P.eval x) t =
+      mode (P.eval (x+s)) t ^ 4 * (starRingEnd ℂ) (mode (P.eval (x+2*s)) t) ^ 6 *
+        mode (P.eval (x+3*s)) t ^ 4 * (starRingEnd ℂ) (mode (P.eval (x+4*s)) t) := by
+  have hpow (d : ℤ) (n : ℕ) : mode d t ^ n = mode ((n : ℤ) * d) t := by
+    unfold mode
+    rw [← Complex.exp_nat_mul]
+    push_cast
+    ring_nf
+  simp only [hpow, mode_conj, mode_mul]
+  congr 1
+  rw [cubic_eval_four_shift P hP x s]
+  push_cast
+  ring
+
+/-- A signed lower bound for the harmonic excess at a peak converts the
+second moment into a large-value estimate. The linear term is signed: replacing
+it by an absolute value would not give a lower bound on the residual set. -/
+theorem cubicResidual_le_of_signed_harmonic_lower
+    (P : Polynomial ℤ) (A : Finset ℕ) (u C L D : ℝ)
+    (hu : 0 < u) (hC : 0 < C) (hD : 0 < D)
+    (hLower : ∀ t : ℝ, u ≤ ‖cubicWeylSum P A t‖ →
+      (A.card : ℝ) * |cubicHarmonicExcess P A t| < u^4 →
+      u^4 ≤ L * (A.card : ℝ)^3 + C * (A.card : ℝ) * cubicHarmonicExcess P A t)
+    (hHigh : 2 * L * (A.card : ℝ)^3 < u^4)
+    (hSecond : ∫ t, (cubicHarmonicExcess P A t)^2
+      ∂(volume.restrict (Set.Icc (0 : ℝ) 1)) ≤ D * (A.card : ℝ)^3) :
+    u^8 * (volume.restrict (Set.Icc (0 : ℝ) 1)).real
+      {t | u ≤ ‖cubicWeylSum P A t‖ ∧
+        (A.card : ℝ) * |cubicHarmonicExcess P A t| < u^4} ≤
+      4 * C^2 * D * (A.card : ℝ)^5 := by
+  let N : ℝ := A.card
+  let H := cubicHarmonicExcess P A
+  let μ : Measure ℝ := volume.restrict (Set.Icc (0 : ℝ) 1)
+  let R := {t | u ≤ ‖cubicWeylSum P A t‖ ∧ N * |H t| < u^4}
+  have hN : 0 ≤ N := by dsimp [N]; positivity
+  have hS : Continuous (cubicWeylSum P A) := by
+    unfold cubicWeylSum charSum mode
+    fun_prop
+  have hH : Continuous H := by
+    unfold H cubicHarmonicExcess
+    exact continuous_finsetSum _ fun k _ => ((hS.comp
+      (continuous_const.mul continuous_id) |>.norm.pow 2).sub continuous_const)
+  have hR : MeasurableSet R :=
+    ((isClosed_le continuous_const hS.norm).measurableSet).inter
+      (isOpen_lt (continuous_const.mul hH.abs) continuous_const).measurableSet
+  have hpoint (t : ℝ) (ht : t ∈ R) : u^4 ≤ 2 * C * N * |H t| := by
+    have hl := hLower t ht.1 ht.2
+    have hh : u^4 ≤ 2 * C * N * H t := by
+      change u^4 ≤ L * N^3 + C * N * H t at hl
+      change 2 * L * N^3 < u^4 at hHigh
+      linarith
+    exact hh.trans (mul_le_mul_of_nonneg_left (le_abs_self (H t)) (by positivity))
+  change u^8 * μ.real R ≤ 4 * C^2 * D * N^5
+  change (∫ t, (H t)^2 ∂μ) ≤ D * N^3 at hSecond
+  calc
+    _ = ∫ t, R.indicator (fun _ : ℝ => u^8) t ∂μ := by
+      rw [integral_indicator_const _ hR]
+      ring
+    _ ≤ ∫ t, 4 * C^2 * N^2 * (H t)^2 ∂μ := by
+      apply integral_mono ((integrable_const _).indicator hR)
+        (continuous_const.mul (hH.pow 2)).integrableOn_Icc
+      intro t
+      by_cases ht : t ∈ R
+      · rw [Set.indicator_of_mem ht]
+        have hs := pow_le_pow_left₀ (by positivity : 0 ≤ u^4) (hpoint t ht) 2
+        calc
+          u^8 = (u^4)^2 := by ring
+          _ ≤ (2 * C * N * |H t|)^2 := hs
+          _ = 4 * C^2 * N^2 * (H t)^2 := by rw [mul_pow, sq_abs]; ring
+      · rw [Set.indicator_of_notMem ht]
+        exact mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg C))
+          (sq_nonneg N)) (sq_nonneg (H t))
+    _ = 4 * C^2 * N^2 * (∫ t, (H t)^2 ∂μ) := by rw [integral_const_mul]
+    _ ≤ 4 * C^2 * N^2 * (D * N^3) :=
+      mul_le_mul_of_nonneg_left hSecond (by positivity)
+    _ = 4 * C^2 * D * N^5 := by ring
+
+/-- The remaining inverse estimate after the shift/product calculation. -/
+def InteriorCubicHarmonicLower : Prop :=
+  ∀ (P : Polynomial ℤ), P.natDegree = 3 → ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 →
+    ∃ C : ℝ, 0 < C ∧ ∀ M : ℕ, 2 ≤ M → ∀ A ⊆ Icc 1 M,
+      (M : ℝ) ^ (3 * ε / 4) < (A.card : ℝ) →
+      (A.card : ℝ) < (M : ℝ) ^ (1 - 3 * ε / 4) →
+      (M : ℝ) ^ (3 * ε / 4) * (A.card : ℝ) <
+        ((supportDifferences (A.image (fun n : ℕ => (n : ℤ)))).card : ℝ) →
+      (∀ U V : Finset ℕ, U ∪ V = A → (M : ℝ) ^ (ε / 4) * A.card <
+        ((supportDifferences (U.image (fun n : ℕ => (n : ℤ)))).card +
+         (supportDifferences (V.image (fun n : ℕ => (n : ℤ)))).card : ℝ)) →
+      ∀ u : ℝ, 0 < u → (M : ℝ) ^ (ε / 4) * (A.card : ℝ)^3 < u^4 →
+        (M : ℝ)^(ε/2) < 16 * ((A.card : ℝ)^2-u^2) →
+        ∀ t : ℝ, u ≤ ‖cubicWeylSum P A t‖ →
+          (A.card : ℝ) * |cubicHarmonicExcess P A t| < u^4 →
+          u^4 ≤ ((M : ℝ)^(ε/4) / 2) * (A.card : ℝ)^3 +
+            C * (A.card : ℝ) * cubicHarmonicExcess P A t
+
+/-- The inverse harmonic bound is sufficient for the original frozen target. -/
+theorem frozen_of_interior_cubic_harmonic_lower
+    (hLower : InteriorCubicHarmonicLower) : FrozenStatement := by
+  apply frozen_of_interior_cubic_peaks
+  intro P hP ε hε hhalf
+  obtain ⟨C,hC,hl⟩ := hLower P hP ε hε hhalf
+  obtain ⟨D,hD,hm⟩ := cubicHarmonicExcess_second_moment P hP (ε/2) (by positivity)
+  refine ⟨4*C^2*D,by positivity,?_⟩
+  intro M hM A hA hlo hhi hd hs u hu hlow htop
+  have hb := cubicResidual_le_of_signed_harmonic_lower P A u C
+    ((M : ℝ)^(ε/4)/2) (D*(M : ℝ)^(ε/2)) hu hC (by positivity)
+    (hl M hM A hA hlo hhi hd hs u hu hlow htop) (by convert hlow using 1 <;> ring)
+    (hm M hM A hA)
+  calc
+    _ ≤ 4 * C^2 * (D*(M : ℝ)^(ε/2)) * (A.card : ℝ)^5 := hb
+    _ = _ := by ring
+
+/-- The remaining inverse estimate with the harmonic excess measured in
+magnitude, avoiding any assumption about its sign. -/
+def InteriorCubicHarmonicMagnitude : Prop :=
+  ∀ (P : Polynomial ℤ), P.natDegree = 3 → ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 →
+    ∃ C : ℝ, 0 < C ∧ ∀ M : ℕ, 2 ≤ M → ∀ A ⊆ Icc 1 M,
+      (M : ℝ) ^ (3 * ε / 4) < (A.card : ℝ) →
+      (A.card : ℝ) < (M : ℝ) ^ (1 - 3 * ε / 4) →
+      (M : ℝ) ^ (3 * ε / 4) * (A.card : ℝ) <
+        ((supportDifferences (A.image (fun n : ℕ => (n : ℤ)))).card : ℝ) →
+      (∀ U V : Finset ℕ, U ∪ V = A → (M : ℝ) ^ (ε / 4) * A.card <
+        ((supportDifferences (U.image (fun n : ℕ => (n : ℤ)))).card +
+         (supportDifferences (V.image (fun n : ℕ => (n : ℤ)))).card : ℝ)) →
+      ∀ u : ℝ, 0 < u → (M : ℝ) ^ (ε / 4) * (A.card : ℝ)^3 < u^4 →
+        (M : ℝ)^(ε/2) < 16 * ((A.card : ℝ)^2-u^2) →
+        ∀ t : ℝ, u ≤ ‖cubicWeylSum P A t‖ →
+          (A.card : ℝ) * |cubicHarmonicExcess P A t| < u^4 →
+          u^4 ≤ ((M : ℝ)^(ε/4) / 2) * (A.card : ℝ)^3 +
+            C * (A.card : ℝ) * |cubicHarmonicExcess P A t|
+
+/-- A lower bound involving the magnitude of the harmonic excess at a peak
+converts its second moment into the same large-value estimate. -/
+theorem cubicResidual_le_of_abs_harmonic_magnitude
+    (P : Polynomial ℤ) (A : Finset ℕ) (u C L D : ℝ)
+    (hu : 0 < u) (hC : 0 < C) (hD : 0 < D)
+    (hLower : ∀ t : ℝ, u ≤ ‖cubicWeylSum P A t‖ →
+      (A.card : ℝ) * |cubicHarmonicExcess P A t| < u^4 →
+      u^4 ≤ L * (A.card : ℝ)^3 + C * (A.card : ℝ) * |cubicHarmonicExcess P A t|)
+    (hHigh : 2 * L * (A.card : ℝ)^3 < u^4)
+    (hSecond : ∫ t, (cubicHarmonicExcess P A t)^2
+      ∂(volume.restrict (Set.Icc (0 : ℝ) 1)) ≤ D * (A.card : ℝ)^3) :
+    u^8 * (volume.restrict (Set.Icc (0 : ℝ) 1)).real
+      {t | u ≤ ‖cubicWeylSum P A t‖ ∧
+        (A.card : ℝ) * |cubicHarmonicExcess P A t| < u^4} ≤
+      4 * C^2 * D * (A.card : ℝ)^5 := by
+  let N : ℝ := A.card
+  let H := cubicHarmonicExcess P A
+  let μ : Measure ℝ := volume.restrict (Set.Icc (0 : ℝ) 1)
+  let R := {t | u ≤ ‖cubicWeylSum P A t‖ ∧ N * |H t| < u^4}
+  have hS : Continuous (cubicWeylSum P A) := by
+    unfold cubicWeylSum charSum mode
+    fun_prop
+  have hH : Continuous H := by
+    unfold H cubicHarmonicExcess
+    exact continuous_finsetSum _ fun k _ => ((hS.comp
+      (continuous_const.mul continuous_id) |>.norm.pow 2).sub continuous_const)
+  have hR : MeasurableSet R :=
+    ((isClosed_le continuous_const hS.norm).measurableSet).inter
+      (isOpen_lt (continuous_const.mul hH.abs) continuous_const).measurableSet
+  have hpoint (t : ℝ) (ht : t ∈ R) : u^4 ≤ 2 * C * N * |H t| := by
+    have hl := hLower t ht.1 ht.2
+    change u^4 ≤ L * N^3 + C * N * |H t| at hl
+    change 2 * L * N^3 < u^4 at hHigh
+    linarith
+  change u^8 * μ.real R ≤ 4 * C^2 * D * N^5
+  change (∫ t, (H t)^2 ∂μ) ≤ D * N^3 at hSecond
+  calc
+    _ = ∫ t, R.indicator (fun _ : ℝ => u^8) t ∂μ := by
+      rw [integral_indicator_const _ hR]
+      ring
+    _ ≤ ∫ t, 4 * C^2 * N^2 * (H t)^2 ∂μ := by
+      apply integral_mono ((integrable_const _).indicator hR)
+        (continuous_const.mul (hH.pow 2)).integrableOn_Icc
+      intro t
+      by_cases ht : t ∈ R
+      · rw [Set.indicator_of_mem ht]
+        have hs := pow_le_pow_left₀ (by positivity : 0 ≤ u^4) (hpoint t ht) 2
+        calc
+          u^8 = (u^4)^2 := by ring
+          _ ≤ (2 * C * N * |H t|)^2 := hs
+          _ = 4 * C^2 * N^2 * (H t)^2 := by rw [mul_pow, sq_abs]; ring
+      · rw [Set.indicator_of_notMem ht]
+        exact mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg C))
+          (sq_nonneg N)) (sq_nonneg (H t))
+    _ = 4 * C^2 * N^2 * (∫ t, (H t)^2 ∂μ) := by rw [integral_const_mul]
+    _ ≤ 4 * C^2 * N^2 * (D * N^3) :=
+      mul_le_mul_of_nonneg_left hSecond (by positivity)
+    _ = 4 * C^2 * D * N^5 := by ring
+
+/-- The inverse harmonic-magnitude bound is sufficient for the original frozen
+target, with the same constant as in the signed formulation. -/
+theorem frozen_of_interior_cubic_harmonic_magnitude
+    (hMag : InteriorCubicHarmonicMagnitude) : FrozenStatement := by
+  apply frozen_of_interior_cubic_peaks
+  intro P hP ε hε hhalf
+  obtain ⟨C,hC,hl⟩ := hMag P hP ε hε hhalf
+  obtain ⟨D,hD,hm⟩ := cubicHarmonicExcess_second_moment P hP (ε/2) (by positivity)
+  refine ⟨4*C^2*D,by positivity,?_⟩
+  intro M hM A hA hlo hhi hd hs u hu hlow htop
+  have hb := cubicResidual_le_of_abs_harmonic_magnitude P A u C
+    ((M : ℝ)^(ε/4)/2) (D*(M : ℝ)^(ε/2)) hu hC (by positivity)
+    (hl M hM A hA hlo hhi hd hs u hu hlow htop) (by convert hlow using 1 <;> ring)
+    (hm M hM A hA)
+  calc
+    _ ≤ 4 * C^2 * (D*(M : ℝ)^(ε/2)) * (A.card : ℝ)^5 := hb
+    _ = _ := by ring
+
+end GoldbachCubicDifferenceSupport

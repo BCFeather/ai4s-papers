@@ -1,0 +1,22 @@
+name = "conjectures"
+defaultTargets = ["Conjectures"]
+
+# Mathlib pinned to the commit named by lean-toolchain (leanprover/lean4:v4.36.0).
+# Change both together or neither.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Conjectures"
+globs = ["Conjectures.+"]
+
+# These five options are the ones the frozen run used. autoImplicit = false is not
+# cosmetic: under the default setting the artifact elaborates differently.
+[lean_lib.leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+pp.unicode.fun = true
+maxHeartbeats = 4000000

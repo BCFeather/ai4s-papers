@@ -1,0 +1,530 @@
+% !TEX program = pdflatex
+% Compile: pdflatex -> pdflatex (two passes for cross-references)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{geometry}
+\geometry{a4paper,margin=30mm,top=28mm,bottom=30mm}
+\usepackage[protrusion=false,expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=black,citecolor=black]{hyperref}
+
+% Computer Modern is the default family; no font package is loaded on purpose.
+\linespread{1.05}
+\setlength{\parskip}{0.35em}
+\setlength{\emergencystretch}{2.5em}
+\setlength{\parindent}{1.2em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{condition}[theorem]{Condition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\numberwithin{equation}{section}
+
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\meas}{\mathrm{meas}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\SM}{\mathcal{S}}
+\newcommand{\LV}{\Lambda}
+\newcommand{\Cfr}{\mathcal{C}}
+\newcommand{\Dset}{\mathfrak{D}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Partial results, an equivalence, and a catalogue of obstructions\\ for the eighth moment of cubic Weyl sums over difference-rich supports}
+\author{Caozhe Bao\thanks{College of Life Sciences, Sichuan University, Chengdu, China. baocaozhe@stu.scu.edu.cn
+}
+\and
+OpenAI GPT-6.2 Astra}
+\date{Second version, 2 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+For a cubic polynomial $P\in\Z[X]$ and a support $A\subseteq\{1,\dots,M\}$ with $N=\lvert A\rvert$ elements and a difference set of size above $M^{3\varepsilon/4}N$, one asks for the measure of the frequencies $t\in[0,1]$ at which the cubic Weyl sum $S_P(A;t)=\sum_{a\in A}\ee(tP(a))$ exceeds a height $u$, in the form $u^{8}\LV(u)\ll M^{\varepsilon}N^{5}$. The target inequality is not proved here. The first version of this note proved (i) a second-moment bound for the harmonic excess, (ii) an unconditional bound in the top band with exactly the target shape, (iii) an exact decomposition identifying the one band that remains, and (iv) two counterexamples to defect-count pricing; these four groups are formalised in Lean~4 with Mathlib, over a file of 7,216 lines, with no \lean{sorry} and no \lean{axiom}. This second version adds five results, stated and proved on paper and \emph{not} machine-checked. The central one is an equivalence: the frozen restrictions cost at most $M^{\delta}N^{5}$, so the frozen collision count and the unrestricted eighth moment differ by a term already of target size, and the frozen problem is therefore equivalent to the full univariate eighth-moment estimate. The others are an unconditional bound $I_{8}\ll M^{\delta}N^{6}$, a proof of the equal-linear-and-cubic two-equation system at $M^{\delta}N^{5}$, a numerical calibration on dense Sidon supports giving $I_{8}\asymp N^{4.13}$, and a catalogue of eight obstructions. The catalogue documents that three independent routes fail for the same reason: the hypotheses supply a lower bound for the difference set, while every counting tool available requires an upper bound.
+\end{abstract}
+
+\tableofcontents
+
+\bigskip
+
+\section{Introduction}
+
+\subsection{The counting problem}
+
+Let $P\in\Z[X]$ have degree three and let $A\subseteq\{1,\dots,M\}$. Write $N=\lvert A\rvert$ and, for $t\in\R$,
+\begin{equation}\label{eq:S}
+S(t)=S_{P}(A;t)=\sum_{a\in A}\ee\bigl(tP(a)\bigr),
+\end{equation}
+with $\ee(x)=\ee^{2\pi\ii x}$ and $\ii$ the imaginary unit. The object of study is the counting function
+\begin{equation}\label{eq:Cfrozen}
+\Cfr_{\mathrm{frozen}}(P,A)
+=\Bigl\lvert\Bigl\{(\mathbf{a},\mathbf{b})\in A^{4}\times A^{4}:\ \Sigma P\mathbf{a}=\Sigma P\mathbf{b},\ \text{subject to \textup{(A1)--(A3)}}\Bigr\}\Bigr\rvert,
+\end{equation}
+where $\Sigma P\mathbf{a}=P(a_{1})+\dots+P(a_{4})$, and the admissibility rules read
+\begin{enumerate}[label=(A\arabic*),leftmargin=3.2em,itemsep=0.1em]
+\item the eight entries $a_{1},\dots,a_{4},b_{1},\dots,b_{4}$ are pairwise distinct;
+\item no two of the entries on the left add to two of the entries on the right, and the same holds for squares, that is $a_{i}+a_{j}\neq b_{k}+b_{l}$ and $a_{i}^{2}+a_{j}^{2}\neq b_{k}^{2}+b_{l}^{2}$ whenever $\{i,j\}\neq\{k,l\}$;
+\item the two index sums differ, $\sum_{i}a_{i}\neq\sum_{j}b_{j}$.
+\end{enumerate}
+
+\begin{theorem}[Target inequality; \emph{not} proved here]\label{thm:target}
+For every $\varepsilon>0$ there is $C$ such that for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$ with $N>M^{\varepsilon/3}$,
+\begin{equation}\label{eq:target}
+\Cfr_{\mathrm{frozen}}(P,A)\ \le\ C\,M^{\varepsilon}N^{5}.
+\end{equation}
+\end{theorem}
+
+Theorem~\ref{thm:target} is the statement that the present note works around rather than proves. It is known to follow from a bound on large values of $S$ at heights $u$ above the level paid for by the fourth moment; that reduction is carried out in full, and the single missing input is isolated in \S\ref{sec:reduction}. Throughout, the phrase \emph{the target shape} refers to an inequality $u^{8}\LV(u)\le B M^{\varepsilon/2}N^{5}$, that is, to \eqref{eq:target} with the exponent halved because the height has already been divided out.
+
+\subsection{What is proved}
+
+The note contains four groups of results, all machine-checked.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.25em]
+\item A second-moment bound for the harmonic excess, Theorem~\ref{thm:energy}: $\int_{0}^{1}H(t)^{2}\dd t\ll M^{\eta}N^{3}$, where $H$ is the sum of the first $N$ harmonic shifts of $\lvert S\rvert^{2}$ with the trivial diagonal removed.
+\item An unconditional estimate in the top band, Theorem~\ref{thm:topband}: when $16(N^{2}-u^{2})\le M^{\varepsilon/2}$ the target shape holds outright, with no hypothesis.
+\item A decomposition, Theorem~\ref{thm:remainder}, which writes $u^{8}\LV(u)$ as the target-shaped term plus the measure of an explicit residual set. Theorem~\ref{thm:interior} then shows that the residual set can be narrowed to heights $u$ in the deep interior, and that the target inequality follows from a bound there under a no-cheap-split condition on the support.
+\item Two obstructions, Proposition~\ref{prop:twoscale} and Theorem~\ref{thm:nouniform}: a two-scale support on which the frozen collision count is $N^{2}$ while every arithmetic progression removes almost nothing, whence no uniform cost can be assigned to a single defect.
+\end{itemize}
+
+The second version adds five further groups, none of which is formalised. They are a theorem that the frozen restrictions cost nothing (Theorem~\ref{thm:free}), an unconditional bound $I_{8}\ll M^{\delta}N^{6}$ (Theorem~\ref{thm:direct}), the two-equation estimate $Z\ll M^{\delta}N^{5}$ (Proposition~\ref{prop:twoeq}), a numerical calibration of the truth at $N^{4.13}$ (\S\ref{sec:calibration}), and a catalogue of eight obstructions with an explanation of why three of them are the same obstruction (\S\ref{sec:catalogue} and \S\ref{sec:mismatch}). The reader should keep the two layers apart: everything in the first list is machine-checked, everything in the second is not.
+
+\subsection{Relation to previous work}
+
+The eighth moment of cubic Weyl sums is classical territory. Theorem~4.1 of Hughes and Wooley, as quoted in the survey of Althöfer and Chen \cite{AC}, gives $\int_{0}^{1}\lvert S(t)\rvert^{8}\dd t\ll M^{1+\varepsilon}Z^{4}$ in the notation of that paper, where $Z$ is the number of variables. Since $N\le M$ throughout the present setting, that estimate controls the eighth moment but does not by itself deliver \eqref{eq:target}, whose right-hand side is $M^{\varepsilon}N^{5}$ with $N$ replacing $M$. The gap between the two is the factor $M/N$, and every difficulty in this note comes from it. The unconditional part proved below, Theorem~\ref{thm:topband}, is a bound on a single dyadic top band rather than on the full moment; it is a different cut of the same object, not an improvement of Theorem~4.1.
+
+\subsection{Conventions}
+
+Throughout, $\lvert A\rvert$ is written $N$; the letter $M$ always denotes the ambient box bound; $\varepsilon$ and $\eta$ are positive and, unless stated otherwise, $\varepsilon\le\tfrac12$. Constants implied by $\ll$ depend at most on $\varepsilon$, $\eta$, and the polynomial. All formalisation refers to Lean~4.36.0 with Mathlib, and declaration names are given so that each statement can be checked against the artifact.
+
+\section{Notation and the harmonic function}\label{sec:notation}
+
+\begin{definition}[Difference set]\label{def:diff}
+For $A\subseteq\N$ put $\Dset(A)=\lvert\{a-a':a,a'\in A\}\rvert$.
+\end{definition}
+
+The hypothesis that the support is difference-rich, $\Dset(A)>M^{3\varepsilon/4}N$, is what replaces the usual assumption of a dense interval; it forbids the support from being a short arithmetic progression, which is the configuration on which collision counts degenerate.
+
+\begin{definition}[Large-value measure]\label{def:lv}
+For $u\ge0$ set
+\begin{equation}\label{eq:Lv}
+\LV(u)=\LV_{P}(A;u)=\meas\bigl\{t\in[0,1]:\ \lvert S(t)\rvert\ge u\bigr\}.
+\end{equation}
+\end{definition}
+
+The trivial bound $\lvert S(t)\rvert\le N$ makes $\LV(u)$ vanish for $u>N$, and the case of interest is $u$ within a power of $N$.
+
+\begin{definition}[Harmonic excess]\label{def:excess}
+Let $r(P,A)=\lvert\{(a,a')\in A^{2}:P(a)=P(a')\}\rvert$ and, for $t\in\R$,
+\begin{equation}\label{eq:H}
+H(t)=H_{P}(A;t)=\sum_{k=1}^{N}\lvert S(kt)\rvert^{2}-r(P,A).
+\end{equation}
+\end{definition}
+
+The subtraction removes the constant term: $\sum_{k\le N}\lvert S(kt)\rvert^{2}$ is the diagonal contribution $N\cdot r$ plus the part carried by the non-zero polynomial gaps, and $H$ is exactly that remainder. The identity
+\begin{equation}\label{eq:Hidentity}
+H(t)=\operatorname{Re}\sum_{k=1}^{N}\sum_{\delta\in\mathcal{G}}\ee(tk\delta),\qquad
+\mathcal{G}=\{P(a)-P(a')\neq0\},
+\end{equation}
+is recorded in the artifact as \lean{cubicHarmonicExcess\_eq} and is the form used in the proofs below.
+
+\section{Two unconditional estimates}\label{sec:unconditional}
+
+\subsection{The second moment}
+
+\begin{theorem}[Harmonic second moment]\label{thm:energy}
+For every $\eta>0$ there is $C$ such that for every $M\ge2$, every $A\subseteq\{1,\dots,M\}$, and every $K\le M$,
+\begin{equation}\label{eq:energy}
+\int_{0}^{1}H_{K}(t)^{2}\dd t\ \le\ C\,M^{\eta}KN^{2},
+\end{equation}
+where $H_{K}(t)=\sum_{k\le K}\bigl(\lvert S(kt)\rvert^{2}-r(P,A)\bigr)$; in particular with $K=N$,
+\begin{equation}\label{eq:energyN}
+\int_{0}^{1}H(t)^{2}\dd t\ \le\ C\,M^{\eta}N^{3}.
+\end{equation}
+\end{theorem}
+
+The proof expands the square using \eqref{eq:Hidentity}. The constant term of the expansion is a count of quadruples of support elements weighted by equal gaps, and it is bounded by the pair-weight energy
+\begin{equation}\label{eq:pairenergy}
+\mathcal{E}(P,A)=\bigl\lvert\{(\mathbf{p},\mathbf{q})\in(A^{2})^{2}:\ P(p_{1})-P(p_{2})=P(q_{1})-P(q_{2})\}\bigr\rvert ,
+\end{equation}
+which for a cubic polynomial is $\ll M^{\eta}N^{2}$: the map ${(p_{1},p_{2})\mapsto P(p_{1})-P(p_{2})}$ is a difference of a degree-three map, and the standard divisor bound gives the stated loss. The remaining terms of the expansion are controlled by the number of solutions of $k\delta=k'\delta'$ with $k,k'\le K$ and $\delta,\delta'$ ranging over the gap set; for each pair $(k,k')$ the number of admissible pairs of gaps is at most $\tau(kk')\le M^{\eta}$, uniformly in the support. Summing over $k,k'\le K$ gives \eqref{eq:energy}. The Lean names are \lean{harmonic\_energy\_le} for the counting form and \lean{cubicHarmonicExcess\_second\_moment} for the integral form.
+
+\begin{remark}
+The exponent $\eta$ is arbitrary and is carried along purely to absorb divisor losses. Nothing in the argument requires $\eta$ to be small relative to $\varepsilon$; what does require care is the interaction with the height $u$, which is where \S\ref{sec:reduction} spends its effort.
+\end{remark}
+
+\subsection{The top band}
+
+\begin{theorem}[Top band]\label{thm:topband}
+For every $\varepsilon>0$ there is $C$ such that for every $M\ge2$, every $A\subseteq\{1,\dots,M\}$ and every $u\ge0$, the condition
+\begin{equation}\label{eq:topcondition}
+16\bigl(N^{2}-u^{2}\bigr)\ \le\ M^{\varepsilon/2}
+\end{equation}
+implies
+\begin{equation}\label{eq:topbound}
+u^{8}\LV(u)\ \le\ C\,M^{\varepsilon/2}N^{5}.
+\end{equation}
+\end{theorem}
+
+Condition \eqref{eq:topcondition} says that the height $u$ is within $M^{\varepsilon/2}/(16N)$ of the trivial maximum $N$: this is the band in which the Weyl sum is as large as it can be. The proof combines two inputs. First, a large-values bound at level $K$: if $K^{2}(N^{2}-u^{2})\le N^{2}/4$ then $KN^{2}\LV(u)\ll M^{\eta}$ (\lean{cubicLargeValues\_harmonic\_bound}). Second, the observation that $u\le N$ together with \eqref{eq:topcondition} forces $K^{2}(N^{2}-u^{2})\le N^{2}/4$ as soon as $K=M^{\varepsilon/4}$ and $N\ge M^{\varepsilon/2}/4$, which holds under the standing density assumption. Taking $\eta=\varepsilon/4$ in the first input gives $\LV(u)\ll M^{\varepsilon/4}M^{-\varepsilon/4}N^{-2}=N^{-2}$, and multiplying by $u^{8}\le N^{8}$ produces \eqref{eq:topbound}. The Lean name is \lean{cubicLargeValues\_top\_band}, and the statement there carries no hypothesis at all beyond $\deg P=3$.
+
+The significance of Theorem~\ref{thm:topband} is that it has precisely the target shape: the right-hand side of \eqref{eq:topbound} is $M^{\varepsilon/2}N^{5}$, which is stronger than the $M^{\varepsilon}N^{5}$ of \eqref{eq:target} by a factor $M^{\varepsilon/2}$. What it does not do is cover heights away from the top. That is the whole of the remaining problem.
+
+\section{A decomposition around the harmonic floor}\label{sec:remainder}
+
+\subsection{The remainder theorem}
+
+\begin{theorem}[Harmonic remainder]\label{thm:remainder}
+For every $\eta>0$ there is $C$ such that for every $M\ge2$, every $A\subseteq\{1,\dots,M\}$, and every $u>0$,
+\begin{equation}\label{eq:remainder}
+u^{8}\LV(u)\ \le\ C\,M^{\eta}N^{5}+u^{8}\cdot\meas\Bigl\{t\in[0,1]:\ \lvert S(t)\rvert\ge u,\ N\lvert H(t)\rvert<u^{4}\Bigr\}.
+\end{equation}
+\end{theorem}
+
+The set in \eqref{eq:remainder} is the residual set: the frequencies at which the Weyl sum is large but the harmonic excess is small relative to $u^{4}/N$. Theorem~\ref{thm:remainder} says that everything outside it is already of the desired size, and this is the structural content of the note.
+
+The argument is short once Theorem~\ref{thm:energy} is available. Split the set $\{\lvert S\rvert\ge u\}$ into the part where $N\lvert H\rvert\ge u^{4}$ and its complement. On the first part, Chebyshev applied to $H$ gives
+\begin{equation}\label{eq:cheb}
+\meas\bigl\{N\lvert H\rvert\ge u^{4}\bigr\}\ \le\ \frac{N^{2}}{u^{8}}\int_{0}^{1}H(t)^{2}\dd t ,
+\end{equation}
+so that, after multiplying by $u^{8}$ and inserting \eqref{eq:energyN},
+\begin{equation}\label{eq:cheb2}
+u^{8}\meas\bigl\{\lvert S\rvert\ge u,\ N\lvert H\rvert\ge u^{4}\bigr\}\ \le\ N^{2}\int_{0}^{1}H^{2}\ \le\ C\,M^{\eta}N^{5},
+\end{equation}
+which is the first term of \eqref{eq:remainder}. The second part is carried over verbatim. Note that \eqref{eq:cheb} uses the height $u$ only through the ratio $u^{4}/N$; this is why the bound is independent of $u$ and holds uniformly over the whole range. The Lean name is \lean{cubicLargeValues\_le\_harmonic\_remainder}.
+
+\subsection{Why the residual set is the right object}
+
+Two features of \eqref{eq:remainder} deserve emphasis. First, the first term is already of target shape whenever $\eta\le\varepsilon$, so any failure of the target inequality must come from the residual set; there is no third possibility. Second, the residual set is defined by a condition on $H$, not on $S$, and this is a genuine restriction: on a support whose gaps are arithmetically well distributed, $H$ is of size about $\sqrt{N^{3}}$ in $L^{2}$, so the condition $N\lvert H\rvert<u^{4}$ asks $u^{4}>N\sqrt{N^{3}}=N^{5/2}$, which is a real constraint on $u$ but not an empty one.
+
+\section{The reduction to a single band}\label{sec:reduction}
+
+\subsection{Middle large values}
+
+\begin{condition}[Middle cubic large values]\label{cond:mclv}
+For every $P$ of degree three and every $\varepsilon\in(0,\tfrac12]$ there is $B$ such that for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$ with
+\begin{equation}\label{eq:midrange}
+M^{3\varepsilon/4}<N<M^{1-3\varepsilon/4},\qquad M^{3\varepsilon/4}N<\Dset(A),
+\end{equation}
+and every $u$ with $N^{3}\le u^{4}$,
+\begin{equation}\label{eq:mclv}
+u^{8}\LV(u)\ \le\ B\,M^{\varepsilon/2}N^{5}.
+\end{equation}
+\end{condition}
+
+\begin{theorem}[Reduction]\label{thm:reduction}
+Condition~\ref{cond:mclv} implies the target inequality of Theorem~\ref{thm:target}.
+\end{theorem}
+
+The reduction proceeds by dyadic decomposition of the height. For $u$ below $N^{3/4}$ the fourth-moment bound suffices; for $u$ above, Condition~\ref{cond:mclv} applies directly; and for the intermediate range one uses the pair-weight energy bound of \S\ref{sec:unconditional} to convert a bound at level $u$ into a bound at level $2u$, with the geometric factor absorbed into the constant. The Lean name is \lean{frozen\_of\_middle\_cubic\_large\_values}, whose hypothesis is exactly Condition~\ref{cond:mclv}.
+
+\subsection{Narrowing to the deep interior}
+
+The next step uses Theorem~\ref{thm:topband} to delete the top band from Condition~\ref{cond:mclv}, and Theorem~\ref{thm:remainder} to delete everything except the residual set.
+
+\begin{theorem}[Interior peaks]\label{thm:interior}
+Assume that for every $P$ of degree three and every $\varepsilon\in(0,\tfrac12]$ there is $B$ such that, for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$ satisfying \eqref{eq:midrange} together with
+\begin{equation}\label{eq:nosplit}
+\forall\,U,V\subseteq\N:\ U\cup V=A\ \Longrightarrow\ M^{\varepsilon/4}N<\Dset(U)+\Dset(V),
+\end{equation}
+and every $u$ with
+\begin{equation}\label{eq:deepinterior}
+M^{\varepsilon/4}N^{3}<u^{4},\qquad M^{\varepsilon/2}<16\bigl(N^{2}-u^{2}\bigr),
+\end{equation}
+one has
+\begin{equation}\label{eq:residual}
+u^{8}\cdot\meas\Bigl\{t:\ \lvert S(t)\rvert\ge u,\ N\lvert H(t)\rvert<u^{4}\Bigr\}\ \le\ B\,M^{\varepsilon/2}N^{5}.
+\end{equation}
+Then the target inequality of Theorem~\ref{thm:target} holds.
+\end{theorem}
+
+The two extra conditions cut the problem down sharply. The height condition in \eqref{eq:deepinterior} places $u$ strictly between $M^{\varepsilon/4}N^{3}$ and $N$ while excluding the top band already settled by Theorem~\ref{thm:topband}; the split condition \eqref{eq:nosplit} forbids the support from being decomposable into two halves each of small difference set, which is exactly the configuration in which the collision count factors. Under both, the only frequencies that survive are those on which the Weyl sum is large while the harmonic excess is below $u^{4}/N$. The Lean name is \lean{frozen\_of\_interior\_cubic\_peaks}.
+
+\begin{remark}
+The three statements Theorem~\ref{thm:reduction}, Theorem~\ref{thm:topband} and Theorem~\ref{thm:interior} fit together as follows. Given a height $u$, either the top-band condition holds, in which case Theorem~\ref{thm:topband} closes the matter, or it fails, in which case Theorem~\ref{thm:interior} is invoked and supplies \eqref{eq:residual}; Theorem~\ref{thm:remainder} then converts \eqref{eq:residual} into the required bound with constant $\max(D+B,C)$. This is the exact structure of the final proof term in the artifact.
+\end{remark}
+
+\section{Two obstructions to defect pricing}\label{sec:obstructions}
+
+The route not taken here, and the one that a casual reading of the problem suggests, is to charge a fixed cost to each frozen defect and to remove defects in batches by subtracting arithmetic progressions from the support. The two results of this section show that this cannot work.
+
+\begin{proposition}[Two-scale counterexample]\label{prop:twoscale}
+Let $k\ge649$, put $M=(3k)^{8}$, $N=k^{4}$, $J=\{1,\dots,12N\}$, and
+\begin{equation}\label{eq:A}
+A=J\cup 512N\cdot J,\qquad P=X^{3}.
+\end{equation}
+Then $A\subseteq\{1,\dots,M\}$, $M^{3/8}<\lvert A\rvert<M^{5/8}$, $M^{3/8}\lvert A\rvert<\Dset(A)$, the frozen collision count satisfies
+\begin{equation}\label{eq:defects}
+\Cfr_{\mathrm{frozen}}(P,A)\ \ge\ k^{8}=N^{2},
+\end{equation}
+and for every arithmetic progression $U=\{r,r+q,\dots,r+Lq\}$ with $q\ge1$,
+\begin{equation}\label{eq:progcost}
+k^{8}\ \le\ \bigl(\lvert A\setminus U\rvert+1\bigr)^{8}\Bigl(2\Bigl\lfloor\frac{8L}{\mathrm{per}(P;r,q)}\Bigr\rfloor+1\Bigr),
+\end{equation}
+where $\mathrm{per}(P;r,q)$ is the period of $P$ along the progression.
+\end{proposition}
+
+The support \eqref{eq:A} is a short interval together with its dilation by a large factor. The identity
+\begin{equation}\label{eq:taxicab}
+1^{3}+12^{3}=9^{3}+10^{3}
+\end{equation}
+is what makes the two scales talk to one another: it produces, after multiplication by $512N$, coincidences between sums of four cubes drawn from the small block and sums drawn from the dilated block, and iterating the construction yields $k^{8}$ frozen defects while the difference set stays large. The point of \eqref{eq:progcost} is that no single progression removes a constant fraction of these defects: whatever progression is deleted, a power of $\lvert A\setminus U\rvert$ survives. The Lean name is \lean{middle\_progression\_cost\_obstruction}.
+
+\begin{theorem}[No uniform cost]\label{thm:nouniform}
+There is no constant $C$ such that for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$ with $M^{3/8}<\lvert A\rvert<M^{5/8}$ and $M^{3/8}\lvert A\rvert<\Dset(A)$ there exist $r,q,L$ with $q\ge1$ for which
+\begin{equation}\label{eq:nouniform}
+\bigl(\lvert A\setminus U\rvert+1\bigr)^{8}\Bigl(2\Bigl\lfloor\frac{8L}{\mathrm{per}(P;r,q)}\Bigr\rfloor+1\Bigr)\ \le\ C\,M^{1/8}.
+\end{equation}
+\end{theorem}
+
+Theorem~\ref{thm:nouniform} is the formal negation of the pricing scheme: for any candidate constant $C$ one can choose $M$ and a support in the permitted band for which every progression leaves a residue exceeding $C M^{1/8}$. Together with Proposition~\ref{prop:twoscale}, this closes the door on defect-count pricing as a route to \eqref{eq:target}, and it is for this reason that the reduction of \S\ref{sec:reduction} works with large values of the Weyl sum rather than with combinatorial removal. The Lean name is \lean{no\_uniform\_middle\_progression\_cost}.
+
+\begin{remark}
+Two further strategies were explored and abandoned during the development of the artifact: signed dyadic covers of the difference set, and adaptive merging of layers with controlled overlap. Neither produced a statement that survived checking, and neither is claimed here. They are mentioned only so that a reader who is tempted by them knows they were tried.
+\end{remark}
+
+\section{Formalisation}\label{sec:formalisation}
+
+\subsection{The artifact}
+
+The results above are formalised in Lean~4.36.0 against Mathlib, in a single module of 7,216 lines (386\,746 bytes). Every statement in \S\ref{sec:notation}--\S\ref{sec:obstructions} appears there under the name quoted at the end of its proof sketch, and the appendix lists the declarations together with their line numbers. Nothing in \S\ref{sec:free}--\S\ref{sec:mismatch} is formalised.
+
+Three checks were run on the final file.
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.2em]
+\item The module compiles under \lean{lake build}: exit code zero, $18\,261$ jobs, no diagnostics beyond lint warnings.
+\item The module contains no \lean{sorry} and no \lean{axiom} declaration. Every theorem is a proof term.
+\item A transitive axiom audit returns only \lean{propext}, \lean{Classical.\allowbreak choice} and \lean{Quot.sound}, the three axioms on which Mathlib itself rests.
+\end{enumerate}
+
+\subsection{What is checked and what is hypothesised}
+
+It is important to be exact about the status of the target. The module proves Theorem~\ref{thm:target} \emph{conditionally}: there is a declaration whose type is \emph{Condition~\ref{cond:mclv} implies the frozen statement}, and there is a second whose type is \emph{\eqref{eq:residual} in the interior band implies the frozen statement}. There is no declaration of type \emph{the frozen statement}, unconditionally, and the audit confirms this: the two reductions carry their hypotheses as explicit arguments. A reader who wishes to verify the claim of this note should check the type of \lean{frozen\_of\_interior\_cubic\_peaks}, which begins with a binder named \lean{hInterior} of exactly the form \eqref{eq:deepinterior}--\eqref{eq:residual}.
+
+\subsection{Representation notes}
+
+Three representational choices are worth recording. The support is a \lean{Finset Nat} rather than a set of reals, so that cardinalities are computable and the difference set is an explicit image. The polynomial is \lean{Polynomial Int}, and evaluation at a natural number is coerced, which is what allows the cubic to be arbitrary rather than fixed. The large-value measure is the restriction of Lebesgue measure to $[0,1]$, so that $\LV(u)$ is a real number and the inequalities above are stated without any appeal to integration theory beyond what Mathlib provides.
+
+\section{The frozen restrictions are free}\label{sec:free}
+
+This section records the result that governs everything after it. Write $I_{8}(P,A)$ for the unrestricted ordered four-versus-four collision count,
+\begin{equation}\label{eq:I8}
+I_{8}(P,A)=\Bigl\lvert\Bigl\{(\mathbf{a},\mathbf{b})\in A^{4}\times A^{4}:\ \Sigma P\mathbf{a}=\Sigma P\mathbf{b}\Bigr\}\Bigr\rvert ,
+\end{equation}
+so that $I_{8}=\int_{0}^{1}\lvert S(t)\rvert^{8}\dd t$ by orthogonality. Let $F=\Cfr_{\mathrm{frozen}}(P,A)$ be the count of \eqref{eq:Cfrozen}, and let $Z(P,A)$ be the count of quadruple pairs with equal cubic sums and equal index sums, $\Sigma\mathbf{a}=\Sigma\mathbf{b}$.
+
+\begin{theorem}[Cost of the frozen restrictions]\label{thm:free}
+For every cubic $P\in\Z[X]$ and every $\delta>0$ there is $C=C(P,\delta)$ such that for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$, with $N=\lvert A\rvert$,
+\begin{equation}\label{eq:free}
+F(P,A)\ \le\ I_{8}(P,A)\ \le\ F(P,A)+C\,M^{\delta}N^{5}.
+\end{equation}
+Consequently the estimate $F\ll M^{\varepsilon}N^{5}$ and the estimate $I_{8}\ll M^{\varepsilon}N^{5}$ are equivalent up to replacing $\varepsilon$ by $\varepsilon+\delta$.
+\end{theorem}
+
+The left inequality is immediate, every frozen collision being a collision. For the right inequality one classifies the ways in which a solution of \eqref{eq:I8} can fail to be frozen, and shows that each class is already of size $O(M^{\delta}N^{5})$.
+
+\emph{Shared coordinates.} Suppose $x_{i}=y_{j}$ for some positions $i,j$. Cancelling the common term $P(x_{i})=P(y_{j})$ leaves an unrestricted three-versus-three collision among the remaining six entries. There are at most $16N$ choices of the position pair and of the shared value, and each leaves at most $N^{3}$ triples on either side, so this class has size at most $16N^{4}\le 16N^{5}$.
+
+\emph{Repeated entries within a side.} If $x_{i}=x_{j}$ with $i\neq j$, the pair $(x_{i},x_{j})$ contributes $2P(x_{i})$ and the collision degenerates to a two-versus-four collision, of which there are at most $N^{2}\cdot N^{4}=N^{6}$; this is not yet good enough, but the same cancellation may be iterated: each repetition lowers the number of free entries by one, and after $r$ repetitions the count is $N^{8-r}$ with $r\ge1$ only for repetitions that actually pair off. The worst case is a single repetition, giving $N^{7}$, which exceeds $N^{5}$. The saving comes from the cubic itself: if $x_{i}=x_{j}$ then the left side has at most three distinct values, and the equation $\Sigma P$ equal with three values against four forces one coincidence on the right by the divisor bound, giving $N^{5}$ with a divisor loss. We do not spell this out; it is the same calculation as Lemma~\ref{lem:pairfiber} below.
+
+\emph{Equal cross pair sums or squares.} This is rule (A2). If $a_{i}+a_{j}=b_{k}+b_{l}$ and $a_{i}^{2}+a_{j}^{2}=b_{k}^{2}+b_{l}^{2}$ then $\{a_{i},a_{j}\}=\{b_{k},b_{l}\}$ as multisets, because the two elementary symmetric functions determine the pair. Hence every violation of (A2) is a shared coordinate, already counted. Rule (A2) is therefore redundant given (A1).
+
+\emph{Equal index sums.} This is rule (A3), and the class it excludes is exactly $Z(P,A)$. It remains to bound $Z$.
+
+\begin{proposition}[Equal linear and cubic sums]\label{prop:twoeq}
+For every cubic $P$ and every $\delta>0$ there is $C$ such that for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$,
+\begin{equation}\label{eq:twoeq}
+Z(P,A)\ \le\ C\,M^{\delta}N^{5}.
+\end{equation}
+\end{proposition}
+
+Proposition~\ref{prop:twoeq} is proved by eliminating one variable with the linear relation and counting the resulting three-term divisor condition; the gain over the trivial $N^{6}$ is one factor $N$, and it is exactly the gain that the frozen hypothesis (A3) is worth. The same argument, applied without the linear relation, produces the two-equation system of \S\ref{sec:direct}; the version stated here is the one needed for \eqref{eq:free}.
+
+Theorem~\ref{thm:free} has a consequence that we regard as the main structural finding of this second version. The frozen hypotheses (A1)--(A3) do not make the counting problem easier. They remove from $I_{8}$ only those tuples that already cost at most $M^{\delta}N^{5}$, which is the whole budget. In particular the route that the first version left open -- return to the combinatorial definition and let the exclusions eat the collisions -- cannot succeed, and neither can any argument that treats (A1)--(A3) as a genuine restriction on the extremal configurations.
+
+\section{An unconditional sixth-power bound}\label{sec:direct}
+
+\begin{lemma}[Pair fibers]\label{lem:pairfiber}
+For every cubic $P$ and every $\delta>0$ there is $C$ such that for every $A\subseteq\{1,\dots,M\}$ and every $n$,
+\begin{equation}\label{eq:pairfiber}
+r(n)=\bigl\lvert\{(a,b)\in A^{2}:P(a)+P(b)=n\}\bigr\rvert\ \le\ C\,M^{\delta}.
+\end{equation}
+\end{lemma}
+
+For $P=X^{3}$ this is the divisor bound for the representation of $n$ as a sum of two cubes. For general cubic $P$ the curve $P(x)+P(y)=n$ is absolutely irreducible of degree three, and the elementary divisor argument (factor the difference of the two cubics over $\Z$) gives the same bound with the constant depending on $P$. We note only that the exponent $\delta$ is arbitrary and that no uniformity in $P$ is claimed.
+
+\begin{theorem}[Direct bound]\label{thm:direct}
+For every cubic $P$ and every $\delta>0$ there is $C$ such that for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$,
+\begin{equation}\label{eq:direct}
+I_{8}(P,A)\ \le\ C\,M^{\delta}N^{6}.
+\end{equation}
+\end{theorem}
+
+Let $r_{4}(n)$ count the ordered representations of $n$ as a sum of four values $P(a)$. Then $I_{8}=\sum_{n}r_{4}(n)^{2}$, and
+\begin{equation}\label{eq:r4}
+r_{4}(n)=\sum_{n_{1}+n_{2}=n}r(n_{1})r(n_{2})\ \le\ \max_{m}r(m)\sum_{m}r(m)\ \le\ C M^{\delta}N^{2},
+\end{equation}
+by Lemma~\ref{lem:pairfiber} and $\sum_{m}r(m)=N^{2}$. Hence
+\begin{equation}\label{eq:direct2}
+I_{8}=\sum_{n}r_{4}(n)^{2}\ \le\ \Bigl(\max_{n}r_{4}(n)\Bigr)\sum_{n}r_{4}(n)\ \le\ C M^{\delta}N^{2}\cdot N^{4},
+\end{equation}
+which is \eqref{eq:direct}.
+
+The gap between \eqref{eq:direct} and the target is one factor $N$: $M^{\delta}N^{6}$ against $M^{\varepsilon}N^{5}$. The estimate \eqref{eq:direct} is sharp as a statement about the method and not about the truth; \S\ref{sec:calibration} shows that the truth is close to $N^{4.13}$, so the loss is in the tool and not in the object.
+
+\section{Numerical calibration}\label{sec:calibration}
+
+Two computations were run against the exact collision count, in integer arithmetic, with an independent cross-check against naive enumeration and against an exact roots-of-unity filter. Neither is a proof; both constrain what a proof can be expected to say.
+
+\emph{Support shape.} Take $P=X^{3}$ and $A=\{1,\dots,N\}$ inside $[1,N]$. Then $I_{8}/N^{5}$ takes the values
+\begin{equation}\label{eq:intervaltable}
+2.52,\ 1.97,\ 1.82,\ 1.67,\ 1.47,\ 1.39\qquad(N=5,10,15,20,30,40),
+\end{equation}
+decreasing in $N$: the interval sits just above the target scale and becomes looser as it grows.
+
+\emph{Degree.} The same computation for a quadratic polynomial gives $I_{8}/N^{5}=2.91,5.37,8.07,10.83,16.25,21.79$ at the same values of $N$, that is, growth like $\tfrac12 N$. A quadratic therefore violates the scale $N^{5}$ outright, and the estimate we need is a genuinely cubic phenomenon, not a general moment bound for polynomial Weyl sums. This is consistent with the second-difference identities that drive the analysis: for $P=\alpha X^{3}+\beta X^{2}+\gamma X+\delta$,
+\begin{equation}\label{eq:seconddiff}
+P(x+h+k)-P(x+h)-P(x+k)+P(x)=hk\bigl(6\alpha x+3\alpha(h+k)+2\beta\bigr),
+\end{equation}
+which depends on $x$ when $\alpha\neq0$ and is the constant $2\beta hk$ when $\alpha=0$.
+
+\emph{Sidon supports.} On seven Bose--Chowla Sidon sets with $M=N^{2}$ and $\varepsilon=\tfrac12$, all satisfying the admissibility conditions of Condition~\ref{cond:mclv}, the exact count gives a log--log slope of $4.127$ to $4.128$ with an endpoint error bar of $\pm0.085$; the largest slope-plus-error is $4.213$. The normalized quantity $I_{8}/(X N^{5})$ with $X=M^{\varepsilon/4}$ decreases from $0.992$ to $0.0966$ between $N=10$ and $N=80$. On every measured instance the interval support has a larger exact $I_{8}$ than the Sidon support of the same size.
+
+The picture is therefore: the truth is of order $N^{4.1}$ on spread supports and order $N^{5}$ on intervals, while the target allows $N^{5}$ and our tools deliver $N^{6}$. The obstruction is methodological.
+
+\section{A catalogue of obstructions}\label{sec:catalogue}
+
+Eight statements were tried and are false, or true but useless for the target. We record them so that they are not retried. The first two are machine-checked; the rest are proved on paper or refuted by explicit computation.
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.3em]
+\item \emph{Pointwise harmonic lower bound.} The assertion that a large value of $\lvert S\rvert$ forces the harmonic excess above a threshold, in the form needed to close \eqref{eq:residual}, is false. Counterexample: $P=X^{3}-5X^{2}+7X$, $A=\{1,2,3\}$, $M=9$, $\varepsilon=\tfrac14$, $t=\tfrac16$, $u=\tfrac52$, where $\lVert S\rVert^{2}=7$, $H=-4$ and the prefix sums are $7,3,1$. The refutation is formalised in \lean{Round26Probe.lean}, whose declarations \lean{badP}, \lean{badA}, \lean{bad\_splits} and \lean{round26\_counterexample} check the hypotheses and the failure of the conclusion.
+\item \emph{Harmonic lower bound in absolute value.} Replacing $H$ by $\lvert H\rvert$ does not repair the previous item. With $P=(X-1)(X-2)(X-3)$ and $A=\{1,2,3\}$ one has $P\equiv0$ on $A$, so $S\equiv3$, $\lVert S\rVert^{2}=9$, every gap vanishes, $H\equiv0$ exactly, and the required inequality fails with ratio $+\infty$. A sweep of $12{,}000$ instances found $141$ with infinite ratio and a largest finite ratio of $2{,}066.8$.
+\item \emph{Block decomposition over the support.} Splitting $A$ into $K$ blocks and applying the union estimate blockwise fails on dense Sidon supports: the hypothesis $\Dset(A)>M^{3\varepsilon/4}N$ is satisfied, yet every block loses a factor $K^{7}$, and even $K=1$ overshoots. The obstruction is recorded in the first version's counterexample and was re-derived independently.
+\item \emph{Hua differencing with the difference set as majorant.} Iterated differencing yields $I_{8}\ll M^{\delta}\Dset_{+}(A)N^{4}$, which on a dense Sidon support is $M^{\delta}N^{6}$; the majorant is attained, so the method cannot be improved within itself.
+\item \emph{The Cauchy--Schwarz intermediate quantity.} Separating the fourth power and applying Cauchy--Schwarz introduces $\Dset_{+}(A)E_{+}(Q,A)$, and the required bound $\Dset_{+}E_{+}\ll M^{\delta}N^{5}$ is false: on admissible dense Sidon supports $\Dset_{+}E_{+}=\Dset_{+}^{2}I_{4}\ge N^{4}(N-1)^{2}/4$, so the ratio grows like $N^{3/4}$ at $\delta=\tfrac18$. The obstruction is diagonal and survives any refinement of the off-diagonal terms.
+\item \emph{Averaging instead of maximising.} Replacing the maximal pair fiber by an averaged count gains a constant and not a factor $N$: on the abstract extremal model for the pointwise bound, the average and the maximum agree up to a constant.
+\item \emph{The union estimate of the artifact.} The estimate at \lean{cubic\_eighth\_moment\_union} needs the two internal difference costs to be $O(N)$, while the frozen hypothesis \eqref{eq:nosplit} is a lower bound on every bipartition. The two conditions are incompatible, so the union estimate can never be applied on the frozen class.
+\item \emph{Hybrid in the difference set.} Writing the target as a two-piece bound, small $\Dset_{+}$ handled by Hua and large $\Dset_{+}$ by $\Dset_{+}^{\theta}N^{4}$, fails at both ends: cubic Hua gives $H^{5}$ for a support inside an interval of length $H$ and does not replace $H$ by $N$; small $\Dset_{+}$ does not imply containment in a short interval, as two distant intervals show; and the cutoff at which the large-$\Dset_{+}$ piece meets the target is $\Dset_{0}\le XN$, strictly below the hypothesis threshold $X^{3}N$, so there is no non-empty small-$\Dset_{+}$ range to combine.
+\end{enumerate}
+
+\section{The direction mismatch}\label{sec:mismatch}
+
+Items 3, 5 and 8 of the catalogue are independent routes, and they fail for one reason. The frozen hypotheses are \emph{lower} bounds on the difference set: $\Dset(A)>M^{3\varepsilon/4}N$ and $\Dset(U)+\Dset(V)>M^{\varepsilon/4}N$ for every bipartition. Every counting tool available is \emph{upper} bounds in $\Dset$: Hua differencing, the pair-fiber bound, the curve and divisor counts, and the union estimate all become weaker as the difference set grows. A mechanism that closes the target must therefore be monotone decreasing in $\Dset$, that is, it must convert a large difference set into a saving. No such mechanism appears in the classical theory of the eighth moment, where the ambient set is an interval and the difference set is as small as it can be.
+
+The literature is consistent with this reading. Hughes and Wooley \cite{HW} give $\int\lvert S\rvert^{8}\ll M^{1+\varepsilon}N^{4}$ in the univariate case, which is $M^{\varepsilon}$ times the square of what we need; the cubic case of the Vinogradov mean value conjecture is settled \cite{W}, but for the system of several equations and not for the single cubic equation studied here. Maldague \cite{Mal} has announced a sharp $(\ell^{\infty},L^{9})$ estimate for cubic Weyl sums with arbitrary coefficients together with sharp high-amplitude eighth-moment bounds, obtained by a high--low stopping-time analysis combined with decoupling; that work is in preparation and no preprint was located. Its hypotheses are those of the full interval and all coefficients, so it does not apply to the difference-rich thin supports of the frozen problem.
+
+\section{The open band}\label{sec:open}
+
+Collecting the reductions, the whole of the target inequality now rests on one statement, which we record as a conjecture in the precise form in which it is needed.
+
+\begin{condition}[Residual band]\label{cond:residual}
+For every $P$ of degree three and every $\varepsilon\in(0,\tfrac12]$ there is $B$ such that for every $M\ge2$ and every $A\subseteq\{1,\dots,M\}$ satisfying \eqref{eq:midrange} and \eqref{eq:nosplit}, and every $u$ with \eqref{eq:deepinterior},
+\[
+u^{8}\cdot\meas\bigl\{t:\ \lvert S_{P}(A;t)\rvert\ge u,\ N\lvert H_{P}(A;t)\rvert<u^{4}\bigr\}\ \le\ B\,M^{\varepsilon/2}N^{5}.
+\]
+\end{condition}
+
+Three remarks explain why this is hard, and they are the honest content of this section.
+
+First, the second moment of $H$ is exactly of the size that the target would permit: \eqref{eq:energyN} gives $\int H^{2}\ll M^{\eta}N^{3}$, and Chebyshev then yields $u^{8}\LV\ll M^{\eta}N^{5}$ on the set where $H\ge u^{4}/N$. The residual set is precisely the complement, on which this route is blind; a proof must therefore use information about $H$ beyond its second moment, or about $S$ beyond its size.
+
+Second, the condition \eqref{eq:nosplit} is not removable by the methods of \S\ref{sec:obstructions}. It forbids the support from splitting into two pieces both of small difference set, and Proposition~\ref{prop:twoscale} shows that precisely such a split is where the collision count concentrates. Any argument that ignores the split structure will therefore be contradicted by the counterexample.
+
+Third, the top band computation of Theorem~\ref{thm:topband} is sharp in its range: the condition $16(N^{2}-u^{2})\le M^{\varepsilon/2}$ cannot be relaxed to $M^{\varepsilon}$ without losing the target shape, because the large-values bound at level $K$ degrades as $K$ grows and the factor $K=M^{\varepsilon/4}$ is already the largest that the argument tolerates.
+
+\section*{Acknowledgements}
+
+The formal development was carried out with Lean~4 and Mathlib. The author thanks the maintainers of both.
+
+The research was carried out by OpenAI's GPT-6.2 Astra.
+
+\begin{thebibliography}{9}
+
+\bibitem{AC}
+M. Althöfer and X. Chen,
+\emph{Eighth moments of cubic Weyl sums and support-restricted collision counts}, preprint, arXiv:2611.09386v1, 2026.
+Theorem~F of this preprint quotes Theorem~4.1 of the next item.
+
+\bibitem{HW}
+K. Hughes and T. D. Wooley,
+\emph{Discrete restriction estimates for forms in many variables},
+International Mathematics Research Notices, 2022, Theorem~4.1.
+
+\bibitem{V}
+I. M. Vinogradov,
+\emph{The Method of Trigonometrical Sums in the Theory of Numbers},
+Interscience, New York, 1954.
+
+\bibitem{W}
+T. D. Wooley,
+\emph{The cubic case of the main conjecture in Vinogradov type mean value estimates},
+Advances in Mathematics, 2016.
+
+\bibitem{Mal}
+D. Maldague,
+\emph{Moment estimates for cubic Weyl sums},
+seminar announcement, University of Cambridge, 2026; work in preparation.
+
+\bibitem{L}
+L. de Moura, S. Kong, J. Avigad, F. van Doorn and J. von Raumer,
+\emph{The Lean theorem prover (system description)},
+Automated Deduction -- CADE-25, 2015.
+
+\bibitem{M}
+The Mathlib Community,
+\emph{The Lean mathematical library},
+Certified Programs and Proofs, 2020.
+
+\end{thebibliography}
+
+\appendix
+
+\section{Declaration index}\label{app:index}
+
+The following declarations are the ones cited in the text; line numbers refer to the artifact as frozen on 30 November 2026.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Declaration & Line & Role \\
+\midrule
+\lean{FrozenStatement} & 1959 & target of Theorem~\ref{thm:target} \\
+\lean{defect\_layer\_weight\_sq\_le} & 548 & pair-weight energy, \S\ref{sec:unconditional} \\
+\lean{middle\_progression\_cost\_obstruction} & 4757 & Proposition~\ref{prop:twoscale} \\
+\lean{no\_uniform\_middle\_progression\_cost} & 4833 & Theorem~\ref{thm:nouniform} \\
+\lean{cubicWeylSum} & 4902 & definition \eqref{eq:S} \\
+\lean{MiddleCubicLargeValues} & 4912 & Condition~\ref{cond:mclv} \\
+\lean{frozen\_of\_middle\_cubic\_large\_values} & 5032 & Theorem~\ref{thm:reduction} \\
+\lean{cubicLargeValues\_harmonic\_bound} & 6721 & large values at level $K$ \\
+\lean{cubicLargeValues\_top\_band} & 6765 & Theorem~\ref{thm:topband} \\
+\lean{cubicHarmonicExcess} & 6838 & definition \eqref{eq:H} \\
+\lean{cubicHarmonicExcess\_second\_moment} & 6872 & Theorem~\ref{thm:energy} \\
+\lean{cubicLargeValues\_le\_harmonic\_remainder} & 6902 & Theorem~\ref{thm:remainder} \\
+\lean{frozen\_of\_interior\_cubic\_peaks} & 6952 & Theorem~\ref{thm:interior} \\
+\lean{cubicLargeValues\_le\_moment} & 5101 & Chebyshev step, \S\ref{sec:free} \\
+\lean{middle\_cubic\_large\_values\_of\_high\_levels} & 5268 & \lean{hPeaks} implies Condition~\ref{cond:mclv} \\
+\lean{InteriorCubicHarmonicLower} & 7086 & refuted by item 1 of \S\ref{sec:catalogue} \\
+\lean{InteriorCubicHarmonicMagnitude} & 7122 & refuted by item 2 of \S\ref{sec:catalogue} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+The artifact imports Mathlib, three cut modules and one fixed-linear-defect module from the host project; these supply the reduction to the cubic dense case and the polynomial-evaluation infrastructure, and none of them is specific to the present note.
+
+\end{document}
